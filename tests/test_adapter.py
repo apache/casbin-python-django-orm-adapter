@@ -1,7 +1,10 @@
 import os
+from unittest import mock
+
 import casbin
 import simpleeval
 
+from django.db.utils import OperationalError
 from django.test import TestCase
 from casbin_adapter.models import CasbinRule
 from casbin_adapter.adapter import Adapter
@@ -127,3 +130,17 @@ class TestConfig(TestCase):
         self.assertEqual(repr(rule), '<CasbinRule None: "p, alice, data1, read">')
         rule.save()
         self.assertRegex(repr(rule), r'<CasbinRule \d+: "p, alice, data1, read">')
+
+    def test_load_policy_error_keeps_policy(self):
+        e = get_enforcer()
+        self.assertTrue(e.enforce("alice", "data2", "read"))
+
+        with mock.patch.object(CasbinRule.objects, "using", side_effect=OperationalError("connection lost")):
+            with self.assertRaises(OperationalError):
+                e.load_policy()
+
+        self.assertTrue(e.enforce("alice", "data1", "read"))
+        self.assertTrue(e.enforce("alice", "data2", "read"))
+
+        e.load_policy()
+        self.assertTrue(e.enforce("alice", "data2", "read"))

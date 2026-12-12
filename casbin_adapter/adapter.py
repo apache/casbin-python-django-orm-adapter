@@ -1,11 +1,6 @@
-import logging
-
 from casbin import persist
-from django.db.utils import OperationalError, ProgrammingError
 
 from .models import CasbinRule
-
-logger = logging.getLogger(__name__)
 
 
 class Adapter(persist.Adapter):
@@ -16,13 +11,10 @@ class Adapter(persist.Adapter):
 
     def load_policy(self, model):
         """loads all policy rules from the storage."""
-        try:
-            lines = CasbinRule.objects.using(self.db_alias).all()
+        lines = CasbinRule.objects.using(self.db_alias).all()
 
-            for line in lines:
-                persist.load_policy_line(str(line), model)
-        except (OperationalError, ProgrammingError) as error:
-            logger.warning("Could not load policy from database: {}".format(error))
+        for line in lines:
+            persist.load_policy_line(str(line), model)
 
     def _create_policy_line(self, ptype, rule):
         line = CasbinRule(ptype=ptype)
